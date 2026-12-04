@@ -17,7 +17,6 @@ const anchored: Treffer = compile("^a.*z$", { anchors: true });
 const once: boolean = match("[0-9]+", "42");
 const anywhere: boolean = search("[0-9]+", "a42b");
 
-// The published union, including every bounded-resource code.
 const codes: TrefferErrorCode[] = ["TREFFER_SYNTAX", "TREFFER_MAX_TRANSITIONS"];
 
 // @ts-expect-error compile returns a matcher, not a boolean
@@ -39,8 +38,6 @@ try {
     const actual: number | undefined = diagnostic.actual;
     void [code, limit, actual];
 
-    // `offset` shifts the span; `span` replaces it, for an embedder whose text
-    // reached the pattern through a decode.
     const shifted: TrefferDiagnostic = relocate(error, { prefix: "q: ", offset: 16 });
     const replaced: TrefferDiagnostic = relocate(error, { span: [16, 24] });
     void [shifted, replaced];

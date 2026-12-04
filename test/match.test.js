@@ -23,8 +23,7 @@ test("quantifiers and empty branches", () => {
     ["a{2,}", ["aa", "aaaaa"], ["a"]],
     ["a|", ["", "a"], ["aa"]],
     ["", [""], ["a"]],
-    // The brace after an escaped literal opens a quantifier, not the name of
-    // a Unicode property: only `\p` and `\P` take one of those.
+    // Only `\p` and `\P` take a `{name}`; after any other escape `{` quantifies.
     ["\\.{2}", [".."], [".", "..."]],
     ["\\({2}", ["(("], ["("]],
   ]) {

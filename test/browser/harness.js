@@ -4,10 +4,7 @@ import { readFile } from "node:fs/promises";
 import http from "node:http";
 import { chromium } from "playwright";
 
-// The page declares an import map for the bare specifiers a bundler would
-// resolve, so the browser can. Its hash is what lets it run under a policy
-// that otherwise forbids inline script, and it is read out of the page rather
-// than restated here so the two cannot disagree.
+// The import map is inline script, so the policy allows it by hash.
 const html = await readFile(new URL("./index.html", import.meta.url), "utf8");
 const importMap = html.match(/<script type="importmap">([^<]+)<\/script>/)?.[1];
 assert.ok(importMap, "index.html declares no import map for the harness to hash");
@@ -76,11 +73,8 @@ try {
     if (message.type() === "error") browserErrors.push(message.text());
   });
 
-  // The bytes a browser gets are the bytes that ship. This suite exists to
-  // prove the published files run under a strict CSP, and a rewritten copy
-  // would prove it of something nobody installs — so nothing may transform a
-  // served module on the way out, dependencies included, and this fails if
-  // anything starts to.
+  // Served modules must be the bytes that ship, or this proves CSP safety of
+  // something nobody installs.
   for (const [path, source] of sources) {
     const served = await fetch(`http://127.0.0.1:${port}${path}`).then((r) => r.text());
     assert.equal(served, await readFile(source, "utf8"), `${path} is served rewritten`);

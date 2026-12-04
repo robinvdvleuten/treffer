@@ -5,6 +5,7 @@ import { compile, isDiagnostic } from "../lib/index.js";
 
 const notOk = (value, message) => assert.ok(!value, message);
 
+// stryker.config.json skips this test by name: mutated source fails it.
 test("source contains no string-to-code constructs", () => {
   const src = readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
   notOk(/\beval\b|\bFunction\s*\(|new\s+Function/.test(src));
