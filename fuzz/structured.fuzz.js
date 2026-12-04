@@ -39,8 +39,8 @@ export function fuzz(input) {
     );
   }
 
-  const anchored = "^" + p + "$";
-  const actual = SUBJECTS.map((x) => compile(anchored, { anchors: true }).search(x));
+  const anchored = compile("^" + p + "$", { anchors: true });
+  const actual = SUBJECTS.map((x) => anchored.search(x));
   const expected = SUBJECTS.map((x) => native(p, true).test(x));
   assert.deepStrictEqual(actual, expected, "anchor mismatch for " + p);
 }
