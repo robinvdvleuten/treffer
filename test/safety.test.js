@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compile, isDiagnostic } from "../lib/index.js";
+import { compile, isDiagnostic, match } from "../lib/index.js";
 
 const notOk = (value, message) => assert.ok(!value, message);
 
@@ -13,7 +13,8 @@ test("source contains no string-to-code constructs", () => {
 
 test("adversarial regular expressions stay bounded", () => {
   const n = 50_000,
-    text = "a".repeat(n) + "!";
+    // Past the transition budget at a dozen-odd active states per character.
+    text = "a".repeat(200_000) + "!";
   const t0 = Date.now();
   const limited = (run, code) =>
     assert.throws(run, (e) => e instanceof RangeError && isDiagnostic(e) && e.code === code);
@@ -29,4 +30,9 @@ test("adversarial regular expressions stay bounded", () => {
   limited(() => compile("a{1024}a{1024}a{1024}a{1024}"), "TREFFER_MAX_NFA_STATES");
 
   assert.ok(Date.now() - t0 < 1500, "completes within the work budget");
+});
+
+test("a step costs the active states, not their square", () => {
+  assert.ok(match("a{0,200}", "a".repeat(200)));
+  assert.ok(match("a{0,500}", "a".repeat(10)));
 });
