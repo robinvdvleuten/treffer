@@ -23,6 +23,15 @@ let check = (run, Type, code, limit, actual) =>
     return true;
   });
 
+let caught = (fn) => {
+  try {
+    fn();
+  } catch (e) {
+    return e;
+  }
+  assert.fail("expected an error");
+};
+
 test("invalid I-Regexp syntax throws SyntaxError", () => {
   for (const pattern of [
     "(",
@@ -61,6 +70,8 @@ test("API type errors are explicit", () => {
     () => compile("a", { anchors: 1 }),
     () => compile("a").match(),
     () => match("a", 1),
+    () => match("a", "\ud800"),
+    () => match("a", "\udc00"),
   ])
     assert.throws(
       run,
@@ -68,44 +79,29 @@ test("API type errors are explicit", () => {
     );
 });
 
-test("compile-time resource limits expose distinct diagnostics", () => {
+test("compile-time resource limits name the budget and the number it passed", () => {
+  for (const [pattern, code, limit, actual, message] of [
+    ["(".repeat(65) + "a" + ")".repeat(65), "TREFFER_MAX_GROUP_DEPTH", 64, 65, "group depth"],
+    ["a{1025}", "TREFFER_MAX_REPETITIONS", 1024, 1025, "repetitions"],
+    ["a{0001024}", "TREFFER_MAX_QUANTIFIER_DIGITS", 6, 7, "quantifier digits"],
+    ["a".repeat(4096), "TREFFER_MAX_NFA_STATES", 4096, 4097, "NFA states"],
+    ["[" + "a".repeat(4095) + "]", "TREFFER_MAX_PATTERN_SCALARS", 4096, 4097, "pattern scalars"],
+    ["a".repeat(8193), "TREFFER_MAX_PATTERN_SCALARS", 4096, undefined, "pattern scalars"],
+  ]) {
+    check(() => compile(pattern), RangeError, code, limit, actual);
+    assert.strictEqual(
+      caught(() => compile(pattern)).message,
+      `${message} limit of ${limit} exceeded`,
+    );
+  }
+
   assert.doesNotThrow(() => compile("(".repeat(64) + "a" + ")".repeat(64)), "deepest group");
-  check(
-    () => compile("(".repeat(65) + "a" + ")".repeat(65)),
-    RangeError,
-    "TREFFER_MAX_GROUP_DEPTH",
-    64,
-    65,
-  );
-
   assert.doesNotThrow(() => compile("a{1024}"), "largest repetition");
-  check(() => compile("a{1025}"), RangeError, "TREFFER_MAX_REPETITIONS", 1024, 1025);
-  check(() => compile("a{0001024}"), RangeError, "TREFFER_MAX_QUANTIFIER_DIGITS", 6, 7);
-
   assert.doesNotThrow(() => compile("a".repeat(4095)), "largest NFA");
-  check(() => compile("a".repeat(4096)), RangeError, "TREFFER_MAX_NFA_STATES", 4096, 4097);
   assert.doesNotThrow(() => compile("[" + "a".repeat(4094) + "]"), "largest pattern");
-  check(
-    () => compile("[" + "a".repeat(4095) + "]"),
-    RangeError,
-    "TREFFER_MAX_PATTERN_SCALARS",
-    4096,
-    4097,
-  );
-  check(() => compile("a".repeat(8193)), RangeError, "TREFFER_MAX_PATTERN_SCALARS", 4096);
 });
 
-test("subject validation and work limits throw", () => {
-  const re = compile("a");
-  assert.throws(
-    () => re.match("\ud800"),
-    (e) => e instanceof TypeError && isDiagnostic(e) && !Object.hasOwn(e, "code"),
-  );
-  assert.throws(
-    () => re.match("\udc00"),
-    (e) => e instanceof TypeError && isDiagnostic(e) && !Object.hasOwn(e, "code"),
-    "lone low surrogate",
-  );
+test("subject work limits throw", () => {
   check(
     () => search("", "a".repeat(1_000_001)),
     RangeError,
@@ -174,15 +170,6 @@ test("captured provenance operations resist prototype replacement", () => {
     WeakMap.prototype.has = has;
   }
 });
-
-let caught = (fn) => {
-  try {
-    fn();
-  } catch (e) {
-    return e;
-  }
-  assert.fail("expected an error");
-};
 
 test("syntax faults point at the offending code point", () => {
   let span = (pattern) => {
@@ -284,19 +271,6 @@ test("relocate keeps an API type error a TypeError", () => {
   assert.ok(moved instanceof TypeError);
   assert.ok(isDiagnostic(moved));
   assert.ok(!Object.hasOwn(moved, "code"), "API type errors carry no code");
-});
-
-test("a resource limit names the budget and the number it passed", () => {
-  // The code is the contract; the message is for a human reading a stack, and
-  // saying which budget and how big it was beats a single fixed sentence.
-  for (const [pattern, message] of [
-    ["a{1025}", "repetitions limit of 1024 exceeded"],
-    ["a{0001024}", "quantifier digits limit of 6 exceeded"],
-    ["(".repeat(65) + "a" + ")".repeat(65), "group depth limit of 64 exceeded"],
-    ["a".repeat(4096), "NFA states limit of 4096 exceeded"],
-    ["[" + "a".repeat(4095) + "]", "pattern scalars limit of 4096 exceeded"],
-  ])
-    assert.strictEqual(caught(() => compile(pattern)).message, message);
 });
 
 test("relocate names this package when it refuses, not its dependency", () => {

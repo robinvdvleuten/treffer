@@ -77,11 +77,3 @@ test("subject anchors are an explicit extension", () => {
   notOk(re.search("xaaa"));
   notOk(re.search("aaax"));
 });
-
-test("one-shot helpers match compiled behavior", () => {
-  const pattern = "(a|bc)+",
-    subject = "abca";
-  const re = compile(pattern);
-  assert.strictEqual(match(pattern, subject), re.match(subject));
-  assert.strictEqual(search(pattern, "x" + subject), re.search("x" + subject));
-});

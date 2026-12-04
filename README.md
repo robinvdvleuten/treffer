@@ -9,7 +9,7 @@ Patterns compile to a Thompson NFA, so every active state advances together and 
 - **Portable by construction.** I-Regexp is deliberately smaller than JavaScript's syntax — no `\d`, no lookarounds, no backreferences, no lazy quantifiers. What you gain is that a pattern means the same thing here, in a Python validator, and in a Go service.
 - **Tiny.** 2.7 kB minified and brotlied, including its one dependency.
 - **CSP-safe.** No `eval`, no `new Function`. The suite runs on `node --disallow-code-generation-from-strings`, which fails the same constructs a strict CSP does.
-- **Hardened.** 28 tests at 100% branch coverage, plus three fuzz targets.
+- **Hardened.** 100% branch coverage, plus three fuzz targets.
 
 ```js
 import { compile } from "treffer";

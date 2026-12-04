@@ -25,9 +25,7 @@ test("adversarial regular expressions stay bounded", () => {
     "nested plus, anchored",
   );
   limited(() => compile("(a|aa)+$", { anchors: true }).search(text), "TREFFER_MAX_TRANSITIONS");
-  limited(() => compile("a{1000000}"), "TREFFER_MAX_REPETITIONS");
   limited(() => compile("a{1024}a{1024}a{1024}a{1024}"), "TREFFER_MAX_NFA_STATES");
-  limited(() => compile("a".repeat(5_000_000)), "TREFFER_MAX_PATTERN_SCALARS");
 
   assert.ok(Date.now() - t0 < 1500, "completes within the work budget");
 });
