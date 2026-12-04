@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { FuzzedDataProvider } from "@jazzer.js/core";
 import { compile, isDiagnostic } from "../lib/index.js";
+import { native, SUBJECTS } from "../test/native.js";
 
 const ATOM = ["a", "b", ".", "[a-z]", "[^b]", "[-a]", "\\p{L}", "\\P{N}", "😀"];
 const pick = (data, values) => values[data.consumeIntegralInRange(0, values.length - 1)];
@@ -17,22 +18,6 @@ let pattern = (data, depth) => {
     return `${a}{${lo},${data.consumeIntegralInRange(lo, 5)}}`;
   }
   return `(${pattern(data, depth - 1)}|)`;
-};
-
-let native = (p, full) => {
-  let out = "",
-    cls = false;
-  for (let i = 0; i < p.length; i++) {
-    const c = p[i];
-    if (c === "\\") {
-      out += c + p[++i];
-      continue;
-    }
-    if (c === "[") cls = true;
-    else if (c === "]") cls = false;
-    out += c === "." && !cls ? "[^\\n\\r]" : c;
-  }
-  return new RegExp(full ? "^(?:" + out + ")$" : out, "u");
 };
 
 // Fixed invariants run for every fuzz worker.
@@ -55,25 +40,24 @@ for (const [p, code] of [
 export function fuzz(input) {
   const data = new FuzzedDataProvider(input);
   const p = pattern(data, 3);
-  const subjects = ["", "a", "ab", "bbb", "42", "Ä", "😀", "a\nb"];
   const re = compile(p);
 
   for (const [name, full] of [
     ["match", true],
     ["search", false],
   ]) {
-    const expected = subjects.map((x) => native(p, full).test(x));
-    const actual = subjects.map((x) => re[name](x));
+    const expected = SUBJECTS.map((x) => native(p, full).test(x));
+    const actual = SUBJECTS.map((x) => re[name](x));
     assert.deepStrictEqual(actual, expected, name + " mismatch for " + p);
     assert.deepStrictEqual(
-      subjects.map((x) => re[name](x)),
+      SUBJECTS.map((x) => re[name](x)),
       actual,
       "non-deterministic " + name,
     );
   }
 
   const anchored = "^" + p + "$";
-  const actual = subjects.map((x) => compile(anchored, { anchors: true }).search(x));
-  const expected = subjects.map((x) => native(p, true).test(x));
+  const actual = SUBJECTS.map((x) => compile(anchored, { anchors: true }).search(x));
+  const expected = SUBJECTS.map((x) => native(p, true).test(x));
   assert.deepStrictEqual(actual, expected, "anchor mismatch for " + p);
 }
