@@ -156,22 +156,22 @@ test("captured provenance operations resist prototype replacement", () => {
   // Captured to restore in `finally`, never called — `unbound-method` reads the
   // saving of a prototype method as the scoping hazard of calling one.
   // oxlint-disable-next-line typescript/unbound-method
-  const add = WeakSet.prototype.add;
+  const set = WeakMap.prototype.set;
   // oxlint-disable-next-line typescript/unbound-method
-  const has = WeakSet.prototype.has;
+  const has = WeakMap.prototype.has;
   try {
-    WeakSet.prototype.add = function () {
+    WeakMap.prototype.set = function () {
       return this;
     };
-    WeakSet.prototype.has = () => true;
+    WeakMap.prototype.has = () => true;
     assert.strictEqual(
       isDiagnostic(Object.assign(SyntaxError("spoof"), { code: "TREFFER_SYNTAX" })),
       false,
     );
     check(() => compile("("), SyntaxError, "TREFFER_SYNTAX");
   } finally {
-    WeakSet.prototype.add = add;
-    WeakSet.prototype.has = has;
+    WeakMap.prototype.set = set;
+    WeakMap.prototype.has = has;
   }
 });
 
