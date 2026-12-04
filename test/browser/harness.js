@@ -24,14 +24,12 @@ const CSP = [
   "form-action 'none'",
 ].join("; ");
 
-// Every module this server hands to the page, and where each one's bytes come
-// from. A dependency is resolved through its exports map rather than a
-// hardcoded path, so this keeps working whichever directory it publishes its
-// entry from; the served URL stays fixed, so the import map — and the CSP hash
-// over it — are unaffected.
 const sources = new Map([
   ["/lib/index.js", new URL("../../lib/index.js", import.meta.url)],
-  ["/modules/waarmerk.js", new URL(import.meta.resolve("waarmerk"))],
+  ...Object.entries(JSON.parse(importMap).imports).map(([specifier, path]) => [
+    path,
+    new URL(import.meta.resolve(specifier)),
+  ]),
 ]);
 
 const files = new Map([
