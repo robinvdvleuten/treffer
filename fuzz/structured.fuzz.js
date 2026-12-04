@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { FuzzedDataProvider } from "@jazzer.js/core";
-import { compile, isDiagnostic } from "../lib/index.js";
+import { compile } from "../lib/index.js";
 import { native, SUBJECTS } from "../test/native.js";
 
 const ATOM = ["a", "b", ".", "[a-z]", "[^b]", "[-a]", "\\p{L}", "\\P{N}", "😀"];
@@ -19,23 +19,6 @@ let pattern = (data, depth) => {
   }
   return `(${pattern(data, depth - 1)}|)`;
 };
-
-// Fixed invariants run for every fuzz worker.
-assert.equal(compile("(a+)+").match("a".repeat(1000)), true);
-assert.equal(compile("(a+)+$", { anchors: true }).search("a".repeat(1000) + "!"), false);
-assert.equal(compile("(a*)*").match("a".repeat(1000)), true);
-for (const [p, code] of [
-  ["(", "TREFFER_SYNTAX"],
-  ["(".repeat(65) + "a" + ")".repeat(65), "TREFFER_MAX_GROUP_DEPTH"],
-  ["a{0001024}", "TREFFER_MAX_QUANTIFIER_DIGITS"],
-  ["a{1025}", "TREFFER_MAX_REPETITIONS"],
-  ["a".repeat(4096), "TREFFER_MAX_NFA_STATES"],
-  ["[" + "a".repeat(4095) + "]", "TREFFER_MAX_PATTERN_SCALARS"],
-])
-  assert.throws(
-    () => compile(p),
-    (e) => isDiagnostic(e) && e.code === code,
-  );
 
 export function fuzz(input) {
   const data = new FuzzedDataProvider(input);

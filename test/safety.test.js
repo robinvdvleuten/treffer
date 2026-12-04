@@ -19,6 +19,11 @@ test("adversarial regular expressions stay bounded", () => {
 
   limited(() => compile("(a+)+$", { anchors: true }).search(text), "TREFFER_MAX_TRANSITIONS");
   assert.ok(compile("(a*)*").match("a".repeat(n)), "nullable cycle");
+  assert.ok(compile("(a+)+").match("a".repeat(1000)), "nested plus");
+  notOk(
+    compile("(a+)+$", { anchors: true }).search("a".repeat(1000) + "!"),
+    "nested plus, anchored",
+  );
   limited(() => compile("(a|aa)+$", { anchors: true }).search(text), "TREFFER_MAX_TRANSITIONS");
   limited(() => compile("a{1000000}"), "TREFFER_MAX_REPETITIONS");
   limited(() => compile("a{1024}a{1024}a{1024}a{1024}"), "TREFFER_MAX_NFA_STATES");
