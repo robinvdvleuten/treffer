@@ -5,7 +5,7 @@ import { compile, match, search } from "../lib/index.js";
 let sink = 0;
 
 function consume(value) {
-  sink += typeof value === "boolean" ? Number(value) : value ? 1 : 0;
+  sink += value ? 1 : 0;
 }
 
 function micro(name, fn) {
