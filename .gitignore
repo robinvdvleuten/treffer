@@ -1,5 +1,4 @@
 .fuzz-corpus/
-.types/
 coverage/
 node_modules/
 reports/
