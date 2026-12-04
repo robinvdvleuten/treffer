@@ -4,10 +4,10 @@ A tiny regular-expression matcher for JavaScript that runs patterns you didn't w
 
 Patterns compile to a Thompson NFA, so every active state advances together and there is nothing to backtrack into. The syntax is [RFC 9485 I-Regexp](https://www.rfc-editor.org/rfc/rfc9485.html), the interoperable subset JSONPath and JSON Schema build on. _Treffer_ is Dutch for a hit or a match.
 
-- **No catastrophic backtracking.** The classic `(a+)+b` against 28 `a`s takes **0.02 ms** here and **4.9 seconds** with `RegExp` on the same machine — a linear pass instead of millions of explored paths.
+- **No catastrophic backtracking.** The classic `(a+)+b` against a few dozen `a`s is one linear pass here, where `RegExp` explores millions of paths and takes seconds.
 - **Bounded everywhere else too.** Pattern size, nesting, NFA states, and matching work all have [fixed limits](#limits), so a hostile pattern throws a `RangeError` instead of wedging the process.
 - **Portable by construction.** I-Regexp is deliberately smaller than JavaScript's syntax — no `\d`, no lookarounds, no backreferences, no lazy quantifiers. What you gain is that a pattern means the same thing here, in a Python validator, and in a Go service.
-- **Tiny.** 2.7 kB minified and brotlied, including its one dependency.
+- **Tiny.** Under 2.5 kB minified and brotlied, plus one sub-kilobyte dependency.
 - **CSP-safe.** No `eval`, no `new Function`. The suite runs on `node --disallow-code-generation-from-strings`, which fails the same constructs a strict CSP does.
 - **Hardened.** 100% branch coverage, plus three fuzz targets.
 
