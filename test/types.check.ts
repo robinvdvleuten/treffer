@@ -36,15 +36,11 @@ try {
     const code: TrefferErrorCode | undefined = diagnostic.code;
     const limit: number | undefined = diagnostic.limit;
     const actual: number | undefined = diagnostic.actual;
-    void [code, limit, actual];
 
     const shifted: TrefferDiagnostic = relocate(error, { prefix: "q: ", offset: 16 });
     const replaced: TrefferDiagnostic = relocate(error, { span: [16, 24] });
-    void [shifted, replaced];
 
     // @ts-expect-error diagnostic metadata is readonly
     diagnostic.limit = 1;
   }
 }
-
-void [whole, part, anchored, once, anywhere, codes, wrongCompile, wrongMatch];
